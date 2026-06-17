@@ -1,0 +1,31 @@
+joy_node:
+  ros__parameters:
+    device_id: 0
+    deadzone: 0.30                # High deadzone to crush any stick drift
+    autorepeat_rate: 30.0
+
+# IF YOUR LAUNCH FILE CALLS IT TELEOP_NODE:
+teleop_node:
+  ros__parameters:
+    axis_linear:
+      x: 1                        # Left Stick Up/Down (Forward/Backward)
+    scale_linear:
+      x: 0.5                      # <--- CHANGED TO 0.5 m/s MAX SPEED
+    axis_angular:
+      z: 3                        # MOVED TO RIGHT STICK to escape the ghost axis 0!
+    scale_angular:
+      z: 0.8
+    require_enable_button: false
+
+# IF YOUR LAUNCH FILE CALLS IT TELEOP_TWIST_JOY_NODE:
+teleop_twist_joy_node:
+  ros__parameters:
+    axis_linear:
+      x: 1                        # Left Stick Up/Down (Forward/Backward)
+    scale_linear:
+      x: 0.5                      # <--- CHANGED TO 0.5 m/s MAX SPEED
+    axis_angular:
+      z: 3                        # MOVED TO RIGHT STICK to escape the ghost axis 0!
+    scale_angular:
+      z: 0.8
+    require_enable_button: false

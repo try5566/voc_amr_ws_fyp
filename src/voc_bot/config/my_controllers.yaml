@@ -1,0 +1,35 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 100
+    use_sim_time: true
+
+    diff_cont:
+      type: diff_drive_controller/DiffDriveController
+
+    joint_broad:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+diff_cont:
+  ros__parameters:
+    use_sim_time: true # Add this here too
+    publish_rate: 50.0
+    base_frame_id: base_footprint
+    odom_frame_id: odom
+    
+    left_wheel_names: ['joint_left']
+    right_wheel_names: ['joint_right']
+    
+    # Updated to match your URDF dimensions
+    wheel_separation: 0.188
+    wheel_radius: 0.035
+    
+    use_stamped_vel: false
+
+    # Limits
+    linear.x.has_velocity_limits: true
+    linear.x.max_velocity: 0.5
+    linear.x.min_velocity: -0.5
+
+    angular.z.has_velocity_limits: true
+    angular.z.max_velocity: 1.5
+    angular.z.min_velocity: -1.5
