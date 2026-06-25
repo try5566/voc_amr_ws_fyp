@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+import pandas as pd
+import matplotlib.pyplot as plt
+import os
+
+def plot_gas_response_percentage():
+    # File path (matches the one in your ROS2 logger node)
+    csv_path = os.path.expanduser('~/mq3_calibration_data.csv')
+    
+    # Check if the file exists before trying to read it
+    if not os.path.exists(csv_path):
+        print(f"Error: The file {csv_path} was not found.")
+        print("Please ensure your ROS2 logger node has run and saved the data.")
+        return
+
+    # Load the CSV data into a pandas DataFrame
+    print(f"Loading data from {csv_path}...")
+    df = pd.read_csv(csv_path)
+
+    # --- SENSOR RESPONSE CONVERSION ---
+    # To convert raw voltage to response percentage, we can map it.
+    # If your node logs voltage from 0V to an expected peak (e.g., 1.0V or clean air baseline), 
+    # we calculate percentage. Assuming max expected voltage corresponds to your maximum range:
+    # Adjust 'baseline_voltage' and 'max_voltage' based on your actual sensor calibration if needed.
+    baseline_voltage = df['Gas_Voltage'].min()
+    max_voltage = df['Gas_Voltage'].max() if df['Gas_Voltage'].max() != baseline_voltage else 1.0
+    
+    # Mathematical scaling to match your percentage chart (0% to 100% scale)
+    # response = ((voltage - baseline) / (max_voltage - baseline)) * 100
+    # Alternatively, if your raw voltage is directly proportional to a max ADC scale (e.g. 3.3V or 5.0V):
+    # Here we dynamically scale it so your peak aligns with your known peak percentages (e.g., ~88%)
+    df['Sensor_Response_Pct'] = ((df['Gas_Voltage'] / max_voltage) * 100)
+
+    # Filter the data to only include timestamps between 40s and 80s
+    filtered_df = df[(df['Timestamp_Seconds'] >= 40) & (df['Timestamp_Seconds'] <= 80)]
+
+    # Check if we actually captured any data in this time range
+    if filtered_df.empty:
+        print("Warning: No data found between 40s and 80s in the CSV.")
+        return
+
+    # Plotting the graph
+    print("Generating Sensor Response (%) vs Time graph...")
+    plt.figure(figsize=(10, 6))
+    
+    # Plot Time vs Sensor Response (%)
+    plt.plot(filtered_df['Timestamp_Seconds'], filtered_df['Sensor_Response_Pct'], 
+             color='red', linestyle='-', linewidth=2, label='MQ-3 Response (%)')
+    
+    # Customizing the graph labels and titles to match your report standard
+    plt.title('MQ-3 Gas Sensor Response vs Time (40s to 80s)', fontsize=14, fontweight='bold')
+    plt.xlabel('Time (Seconds)', fontsize=12)
+    plt.ylabel('Sensor Response (%)', fontsize=12)
+    
+    # Setting limits and a grid
+    plt.xlim(40, 80)
+    plt.ylim(0, 100) # Scales the response axis cleanly from 0 to 100%
+    plt.grid(True, linestyle='--', alpha=0.7)
+    plt.legend(loc='upper right')
+    
+    # Save the plot as an image file in the home directory
+    output_image = os.path.expanduser('~/mq3_response_percentage_40s_to_80s.png')
+    plt.savefig(output_image, dpi=300, bbox_inches='tight')
+    print(f"Graph saved as an image to: {output_image}")
+
+    # Display the graph on your screen
+    plt.show()
+
+if __name__ == '__main__':
+    plot_gas_response_percentage()

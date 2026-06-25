@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 import rclpy
 from rclpy.node import Node
-from std_msgs.msg import Float32
 from nav_msgs.msg import OccupancyGrid
+from olfaction_msgs.msg import GasSensor  # <-- UPDATED: Custom message import
 import tf2_ros
 import numpy as np
 
@@ -43,7 +43,10 @@ class GDMGeneratorNode(Node):
         
         # --- Subscribers & Publishers ---
         self.map_sub = self.create_subscription(OccupancyGrid, self.map_topic_name, self.map_callback, map_qos)
-        self.gas_sub = self.create_subscription(Float32, '/gas_sensor/voltage', self.gas_callback, 10)
+        
+        # <-- UPDATED: Listening to the new PPM topic and message type
+        self.gas_sub = self.create_subscription(GasSensor, '/gas_sensor/ppm', self.gas_callback, 10) 
+        
         self.gdm_pub = self.create_publisher(OccupancyGrid, '/gdm_map', map_qos)
         
         # --- Timer for Publishing ---
@@ -79,7 +82,9 @@ class GDMGeneratorNode(Node):
     def gas_callback(self, msg):
         """ Runs every time a new gas reading is received """
         self.gas_received_count += 1
-        gas_val = msg.data
+        
+        # <-- UPDATED: Extracting data from the 'raw' field of the custom message
+        gas_val = msg.raw 
         
         if self.gdm_numerator is None:
             return 
@@ -104,8 +109,8 @@ class GDMGeneratorNode(Node):
             self.gdm_numerator += (kernel * gas_val)
             self.gdm_denominator += kernel
             
-            # --- LIVE DIAGNOSTIC STREAM ---
-            self.get_logger().info(f"📥 Live Input -> Sensor: {gas_val:.3f}V | Min: {self.min_gas_observed:.2f}V | Max: {self.max_gas_observed:.2f}V", throttle_duration_sec=1.5)
+            # --- LIVE DIAGNOSTIC STREAM (Updated to say PPM) ---
+            self.get_logger().info(f"📥 Live Input -> Sensor: {gas_val:.2f} PPM | Min: {self.min_gas_observed:.2f} PPM | Max: {self.max_gas_observed:.2f} PPM", throttle_duration_sec=1.5)
             
         except (tf2_ros.LookupException, tf2_ros.ConnectivityException, tf2_ros.ExtrapolationException):
             pass
@@ -145,7 +150,7 @@ class GDMGeneratorNode(Node):
         gdm_msg.data = gdm_int8.flatten().tolist()
         
         self.gdm_pub.publish(gdm_msg)
-        self.get_logger().info(f"🟢 Color Grid updated! Range: {self.min_gas_observed:.2f}V - {self.max_gas_observed:.2f}V", throttle_duration_sec=6.0)
+        self.get_logger().info(f"🟢 Color Grid updated! Range: {self.min_gas_observed:.2f} PPM - {self.max_gas_observed:.2f} PPM", throttle_duration_sec=6.0)
 
 def main(args=None):
     rclpy.init(args=args)

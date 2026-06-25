@@ -1,0 +1,7 @@
+image: my_speed2_N01new.pgm
+mode: trinary
+resolution: 0.050
+origin: [-1.087, -2.756, 0]
+negate: 0
+occupied_thresh: 0.65
+free_thresh: 0.196

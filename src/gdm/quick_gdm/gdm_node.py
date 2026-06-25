@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 import rclpy
 from rclpy.node import Node
 import numpy as np
@@ -15,10 +16,10 @@ class KernelDMVNode(Node):
         super().__init__('gdm_node')
         
         # 1. Map Configuration Parameters
-        self.resolution = 0.2  
-        self.width = 100       
-        self.height = 100      
-        self.kernel_sigma = 0.2  # Spatial kernel width (sigma)
+        self.resolution = 0.05   # <-- Changed from 0.2 to 0.05 (5cm pixels for high density)
+        self.width = 400         # <-- Increased from 100 to 400 to maintain your 20-meter map area
+        self.height = 400        # <-- Increased from 100 to 400 to maintain your 20-meter map area
+        self.kernel_sigma = 0.15 # <-- Slightly lowered from 0.2 to match fine-grained grid mapping
         
         # --- JOURNAL MODEL HYPERPARAMETERS ---
         self.sigma_w = 1.0       # Scaling parameter (\sigma_{\Omega}) for confidence map
@@ -46,13 +47,14 @@ class KernelDMVNode(Node):
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
         
-        self.subscription = self.create_subscription(GasSensor, '/gas_sensor/voltage', self.sensor_callback, 10)
+        # <-- UPDATED: Changed subscription from '/gas_sensor/voltage' to '/gas_sensor/ppm'
+        self.subscription = self.create_subscription(GasSensor, '/gas_sensor/ppm', self.sensor_callback, 10)
         self.map_sub = self.create_subscription(OccupancyGrid, '/map', self.map_callback, 10)
         
         self.cloud_pub = self.create_publisher(PointCloud2, '/gdm/rainbow_cloud', 10)
         self.timer = self.create_timer(1.0, self.publish_maps)
         
-        self.get_logger().info("Boundary-Enforced Gas Mapping Node is ACTIVE!")
+        self.get_logger().info("Boundary-Enforced Gas Mapping Node is ACTIVE and tuned to PPM data!")
 
     def map_callback(self, msg):
         """Saves the SLAM map to use as a mask and room boundary."""
@@ -84,7 +86,7 @@ class KernelDMVNode(Node):
             
             cx = int((rx + (self.width * self.resolution) / 2) / self.resolution)
             cy = int((ry + (self.height * self.resolution) / 2) / self.resolution)
-            reading = float(msg.raw)
+            reading = float(msg.raw)  # This cleanly reads the custom PPM float payload
             
             # --- UPDATE JOURNAL BASELINE (r_0) ---
             self.total_sensor_readings_sum += reading
@@ -157,7 +159,6 @@ class KernelDMVNode(Node):
                 py = (y * self.resolution) - (self.height * self.resolution) / 2.0
                 
                 # --- WALL COLLISION AND EXTENTS ENFORCEMENT ---
-                # Check if this precise point is free space; if it's a wall or unknown, skip it completely.
                 if not self.is_free_space(px, py):
                     continue
 
